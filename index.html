@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fundamentos Dogmáticos del Proceso</title>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2c3e50; /* Azul Acero Oscuro */
+            --secondary-color: #e67e22; /* Bronce/Naranja (Dorado) */
+            --accent-color: #3498db; /* Azul Claro */
+            --bg-color: #ecf0f1;
+            --text-color: #2c3e50;
+            --slide-bg: #ffffff;
+            --success: #27ae60;
+            --error: #c0392b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header & Progress --- */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+            z-index: 100;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .progress-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background-color: rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--secondary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* --- Slides Container --- */
+        .presentation-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--slide-bg);
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 40px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(50px);
+            transition: all 0.5s ease-in-out;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+
+        .slide-center {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* --- Typography --- */
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+        }
+
+        h1 { font-size: 3rem; }
+        h2 { font-size: 2rem; border-bottom: 3px solid var(--secondary-color); padding-bottom: 10px; display: inline-block; margin-bottom: 30px; }
+        h3 { font-size: 1.3rem; font-weight: bold; }
+        p { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+        
+        strong { color: var(--secondary-color); }
+
+        /* --- Layouts --- */
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: center;
+            height: 100%;
+        }
+
+        .content-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary-color);
+            margin-bottom: 20px;
+        }
+
+        .img-placeholder {
+            background-color: #dfe6e9;
+            width: 100%;
+            height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #636e72;
+            border-radius: 8px;
+            font-style: italic;
+            border: 2px dashed #b2bec3;
+        }
+        
+        .img-placeholder img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        /* --- Navigation Buttons --- */
+        .nav-buttons {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 101;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: background 0.3s, transform 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* --- Component: Flip Cards --- */
+        .cards-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .flip-card {
+            background-color: transparent;
+            width: 260px;
+            height: 340px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-radius: 10px;
+        }
+
+        .flip-card:hover .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .flip-card-front {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .flip-card-front i {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            color: var(--secondary-color);
+        }
+
+        .flip-card-back {
+            background-color: white;
+            color: var(--text-color);
+            transform: rotateY(180deg);
+            border: 2px solid var(--primary-color);
+        }
+
+        /* --- Component: Concept Map (Updated for Lines) --- */
+        .map-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            width: 100%;
+            position: relative;
+        }
+
+        /* SVG Container for Lines */
+        .map-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; /* Behind nodes */
+            pointer-events: none;
+        }
+
+        .map-lines line {
+            stroke: var(--secondary-color); /* Golden/Orange */
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+
+        .map-node {
+            background: white;
+            border: 2px solid var(--primary-color);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            position: absolute;
+            width: 180px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+            animation: popIn 0.5s ease-out forwards;
+            opacity: 0;
+            z-index: 2; /* On top of lines */
+        }
+
+        .map-node:hover {
+            transform: scale(1.05);
+            background-color: #f0f3f4;
+            z-index: 10;
+        }
+
+        .map-center {
+            background: var(--primary-color);
+            color: white;
+            font-weight: bold;
+            z-index: 5;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: 0s;
+        }
+
+        /* Positions for branches */
+        .pos-1 { top: 15%; left: 20%; animation-delay: 0.2s; }
+        .pos-2 { top: 15%; right: 20%; animation-delay: 0.4s; }
+        .pos-3 { bottom: 15%; left: 20%; animation-delay: 0.6s; }
+        .pos-4 { bottom: 15%; right: 20%; animation-delay: 0.8s; }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.5) translate(-50%, -50%); } 
+            to { opacity: 1; transform: scale(1) translate(0, 0); } 
+        }
+        
+        @keyframes popInSimple {
+             from { opacity: 0; transform: scale(0.8); }
+             to { opacity: 1; transform: scale(1); }
+        }
+        .map-node { animation-name: popInSimple; }
+        .map-center { transform: translate(-50%, -50%); animation: none; opacity: 1; } 
+
+
+        /* --- Component: Drag & Drop --- */
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .draggables-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            padding: 20px;
+            background: #dfe6e9;
+            border-radius: 10px;
+            min-height: 80px;
+        }
+
+        .draggable {
+            background: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: grab;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-weight: bold;
+            border: 1px solid #bdc3c7;
+        }
+
+        .draggable.dragging {
+            opacity: 0.5;
+        }
+
+        .drop-zones {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .drop-zone {
+            width: 45%;
+            border: 3px dashed var(--primary-color);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255,255,255,0.7);
+            transition: background 0.3s;
+        }
+
+        .drop-zone h3 {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .drop-zone.drag-over {
+            background: rgba(52, 152, 219, 0.1);
+            border-color: var(--accent-color);
+        }
+        
+        .drop-zone.correct { border-color: var(--success); background-color: rgba(39, 174, 96, 0.1); }
+        .drop-zone.wrong { border-color: var(--error); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.5rem; text-align: center; display: block; }
+            .two-columns { grid-template-columns: 1fr; height: auto; }
+            .cards-container { flex-direction: column; align-items: center; }
+            .map-node { position: relative; width: 100%; margin-bottom: 10px; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; transform: none !important; }
+            .map-center { margin-bottom: 20px; }
+            .map-wrapper { flex-direction: column; height: auto; }
+            .map-lines { display: none; } /* Hide lines on mobile stack */
+            .drop-zones { flex-direction: column; }
+            .drop-zone { width: 100%; min-height: 150px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <i class="fas fa-balance-scale"></i> Teoría del Proceso
+        </div>
+        <div style="font-size: 0.9rem;">Fundamentos</div>
+    </header>
+
+    <div class="presentation-container" id="presentation">
+        
+        <!-- Slide 1: Portada -->
+        <div class="slide active slide-center" id="slide-1">
+            <i class="fas fa-university" style="font-size: 5rem; color: var(--secondary-color); margin-bottom: 30px;"></i>
+            <h1>Fundamentos Dogmáticos y Evolución del Proceso</h1>
+            <p style="font-size: 1.5rem; color: #555; margin-top: 20px;">De la Autotutela al Proceso Constitucional</p>
+            <p><em>¿Por qué existe el proceso y cuál es su función en el Estado de Derecho?</em></p>
+        </div>
+
+        <!-- Slide 2: Origen Histórico -->
+        <div class="slide" id="slide-2">
+            <h2>Origen Histórico y Filosófico</h2>
+            <div class="two-columns">
+                <div>
+                    <p>El proceso no es una técnica neutra, es una <strong>conquista civilizatoria</strong>. Surge como respuesta para erradicar la violencia privada.</p>
+                    <div class="content-box">
+                        <h3><i class="fas fa-history"></i> Evolución</h3>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li><strong>Autotutela:</strong> Justicia por mano propia (Ley del Talión). El más fuerte gana.</li>
+                            <li><strong>Heterocomposición:</strong> Un tercero imparcial decide. El individuo renuncia a la fuerza, pero no a su pretensión.</li>
+                            <li><strong>Acción Civil:</strong> El derecho de exigir al Estado tutela jurisdiccional.</li>
+                        </ol>
+                    </div>
+                    <p>Hoy, el Estado tiene el <strong>monopolio de la jurisdicción</strong> (Art. 1282 Código Civil).</p>
+                </div>
+                <div class="img-placeholder">
+                    <img src="https://placehold.co/600x400/2c3e50/FFF?text=Evoluci%C3%B3n+del+Conflicto" alt="Evolución histórica del proceso">
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Conceptos Clave (Flip Cards) -->
+        <div class="slide" id="slide-3">
+            <h2>Conceptos Fundamentales</h2>
+            <p style="text-align: center;">Haz clic en las tarjetas para descubrir las definiciones dogmáticas.</p>
+            
+            <div class="cards-container">
+                <!-- Card 1 -->
+                <div class="flip-card">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <i class="fas fa-fist-raised"></i>
+                            <h3>Autotutela</h3>
+                        </div>
+                        <div class="flip-card-back">
+                            <p><strong>Justicia Privada</strong></p>
+                            <p>Imponer la propia pretensión mediante la fuerza. Egoísta y peligrosa. Hoy prohibida salvo excepciones (ej. legítima defensa).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="flip-card">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <i class="fas fa-gavel"></i>
+                            <h3>Heterocomposición</h3>
+                        </div>
+                        <div class="flip-card-back">
+                            <p><strong>Intervención del Tercero</strong></p>
+                            <p>El conflicto se resuelve por un tercero imparcial (Juez) con autoridad para imponer su decisión sobre las partes.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="flip-card">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <i class="fas fa-handshake"></i>
+                            <h3>Autocomposición</h3>
+                        </div>
+                        <div class="flip-card-back">
+                            <p><strong>Cultura de Paz</strong></p>
+                            <p>Resolución por voluntad de las partes (Conciliación, Transacción). El juez no impone, facilita. Complementa al proceso.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="flip-card">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <i class="fas fa-external-link-alt"></i>
+                            <h3>Acción</h3>
+                        </div>
+                        <div class="flip-card-back">
+                            <p><strong>Poder Jurídico</strong></p>
+                            <p>Derecho subjetivo autónomo a exigir que el Estado brinde tutela jurisdiccional y decida el conflicto.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Tensión Dialéctica -->
+        <div class="slide" id="slide-4">
+            <h2>Tensión: Justicia, Certeza y Verdad</h2>
+            <p>El proceso no es perfecto; vive en permanente tensión entre valores contrapuestos.</p>
+            
+            <div class="two-columns">
+                <div class="content-box">
+                    <h3><i class="fas fa-balance-scale-right"></i> El Trilema Procesal</h3>
+                    <ul style="list-style: none; margin-top: 10px;">
+                        <li style="margin-bottom: 10px;">
+                            <strong>Justicia Formal vs. Material:</strong> ¿Respetar formas o buscar la verdad real?
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <strong>Verdad vs. Certeza:</strong> La Cosa Juzgada cierra el debate (certeza) aunque la verdad real fuera otra.
+                        </li>
+                        <li>
+                            <strong>Celeridad vs. Garantía:</strong> Justicia tardía no es justicia, pero un proceso "exprés" puede violar defensas.
+                        </li>
+                    </ul>
+                </div>
+                <div style="text-align: center;">
+                    <i class="fas fa-search" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 10px;"></i>
+                    <p><em>"No hay peor injusticia que la cometida con el pretexto de administrar justicia."</em> - Devis Echandía</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Teoría del Proceso (Mapa Conceptual) -->
+        <div class="slide" id="slide-5">
+            <h2>Objeto de la Teoría General del Proceso</h2>
+            <p>Estudia el proceso como fenómeno jurídico unitario, común a todas las ramas.</p>
+            
+            <div class="map-wrapper">
+                <!-- SVG Lines Connecting Center to Nodes -->
+                <svg class="map-lines">
+                    <!-- Line to Pos 1 (Top Left) -->
+                    <line x1="50%" y1="50%" x2="25%" y2="25%" />
+                    <!-- Line to Pos 2 (Top Right) -->
+                    <line x1="50%" y1="50%" x2="75%" y2="25%" />
+                    <!-- Line to Pos 3 (Bottom Left) -->
+                    <line x1="50%" y1="50%" x2="25%" y2="75%" />
+                    <!-- Line to Pos 4 (Bottom Right) -->
+                    <line x1="50%" y1="50%" x2="75%" y2="75%" />
+                </svg>
+
+                <div class="map-node map-center">
+                    TEORÍA GENERAL DEL PROCESO
+                </div>
+                
+                <div class="map-node pos-1">
+                    <strong>Acción</strong><br>Poner en movimiento la jurisdicción.
+                </div>
+                <div class="map-node pos-2">
+                    <strong>Jurisdicción</strong><br>Potestad estatal de decidir.
+                </div>
+                <div class="map-node pos-3">
+                    <strong>Competencia</strong><br>Límite y medida de la jurisdicción.
+                </div>
+                <div class="map-node pos-4">
+                    <strong>Proceso</strong><br>Serie de actos para el fin judicial.
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Naturaleza Jurídica -->
+        <div class="slide" id="slide-6">
+            <h2>Naturaleza Jurídica del Derecho Procesal</h2>
+            <div class="two-columns">
+                <div>
+                    <p>El derecho procesal tiene tres rasgos esenciales:</p>
+                    <div class="content-box">
+                        <ol>
+                            <li><strong>Derecho Público:</strong> Regula una función estatal. Las normas son de orden público y no pueden ser alteradas por las partes (Art. 5 CPC).</li>
+                            <li><strong>Instrumental:</strong> Sirve para hacer efectivo el derecho sustantivo.</li>
+                            <li><strong>Autónomo:</strong> Tiene sus propios principios y categorías (Cosa Juzgada, Acción, etc.) independientes del derecho civil o penal.</li>
+                        </ol>
+                    </div>
+                </div>
+                <div>
+                    <h3>¿Subordinación o Garantía?</h3>
+                    <p>Históricamente fue instrumento de poder (subordinación). Hoy, en el Estado Constitucional, es ante todo una <strong>GARANTÍA</strong>.</p>
+                    <p>Protege al ciudadano frente a la arbitrariedad del Estado (Debido Proceso).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: El Debate Unitario -->
+        <div class="slide" id="slide-7">
+            <h2>¿Una o Varias Teorías?</h2>
+            <div style="display: flex; gap: 20px; justify-content: center; align-items: stretch; height: 60%;">
+                <div style="flex: 1; background: #fff; border: 1px solid #ddd; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                    <h3 style="color: var(--error);"><i class="fas fa-project-diagram"></i> Teorías Pluralistas</h3>
+                    <p>Sostienen que <strong>no existe</strong> una teoría única.</p>
+                    <p>El proceso Penal y Civil son sustancialmente diferentes (fines, sujetos, principios).</p>
+                    <small>Exponente: Julio Maier.</small>
+                </div>
+                <div style="flex: 1; background: #fff; border: 1px solid #ddd; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-top: 5px solid var(--success);">
+                    <h3 style="color: var(--success);"><i class="fas fa-layer-group"></i> Teorías Unitarias</h3>
+                    <p>Defienden un <strong>tronco común</strong>.</p>
+                    <p>Todos los procesos comparten la triada (Juez-Partes), conceptos (Acción, Jurisdicción) y el fin de paz social.</p>
+                    <small>Exponentes: Couture, Alvarado Velloso.</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Sistemas Procesales -->
+        <div class="slide" id="slide-8">
+            <h2>Sistemas Procesales</h2>
+            <p>La gran división histórica sobre quién tiene el control del proceso.</p>
+            <div class="two-columns">
+                <div class="content-box">
+                    <h3>Sistema Privatístico (Dispositivo)</h3>
+                    <ul>
+                        <li>El proceso es "propiedad" de las partes.</li>
+                        <li>Juez pasivo (árbitro).</li>
+                        <li>Verdad formal (solo lo que las partes prueban).</li>
+                        <li>Iniciativa exclusiva de parte.</li>
+                    </ul>
+                </div>
+                <div class="content-box" style="border-left-color: var(--secondary-color);">
+                    <h3>Sistema Publicístico</h3>
+                    <ul>
+                        <li>El proceso es de interés público.</li>
+                        <li>Juez director y activo (investiga).</li>
+                        <li>Búsqueda de la Verdad Material.</li>
+                        <li>Impulso de oficio para evitar injusticias.</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="text-align: center; margin-top: 10px;"><strong>Tendencia Actual:</strong> Sistemas Mixtos con oralidad y dirección judicial.</p>
+        </div>
+
+        <!-- Slide 9: Garantismo vs Activismo -->
+        <div class="slide" id="slide-9">
+            <h2>Garantismo vs Activismo</h2>
+            <div class="two-columns">
+                <div class="img-placeholder">
+                    <img src="https://placehold.co/600x400/34495e/FFF?text=Juez+Activo+vs+Garantista" alt="Balanza judicial">
+                </div>
+                <div>
+                    <p>Una tensión moderna clave:</p>
+                    <ul style="margin-left: 20px;">
+                        <li><strong>Garantismo:</strong> Prioriza el respeto estricto de las formas y derechos de defensa. Prefiere un culpable libre a un inocente preso (Ferrajoli). Juez limitado.</li>
+                        <li><strong>Activismo:</strong> Prioriza la justicia del caso concreto. Juez proactivo que protege derechos vulnerados y llena vacíos legales.</li>
+                    </ul>
+                    <div style="background: #dff9fb; padding: 15px; border-radius: 5px; margin-top: 20px;">
+                        <strong>El Ideal:</strong> Un "Activismo Garantista". Un juez activo para hacer cumplir las garantías y proteger al débil, no para violar formas.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 10: Actividad Final (Drag & Drop) -->
+        <div class="slide" id="slide-10">
+            <h2><i class="fas fa-tasks"></i> Actividad de Repaso</h2>
+            <p>Clasifica las características según correspondan al Sistema Privatístico o Publicístico.</p>
+            
+            <div class="game-area">
+                <div class="draggables-container" id="draggables">
+                    <div class="draggable" draggable="true" data-category="privatistico">Juez Árbitro Pasivo</div>
+                    <div class="draggable" draggable="true" data-category="publicistico">Verdad Material</div>
+                    <div class="draggable" draggable="true" data-category="privatistico">Impulso solo de Parte</div>
+                    <div class="draggable" draggable="true" data-category="publicistico">Prueba de Oficio</div>
+                    <div class="draggable" draggable="true" data-category="privatistico">Verdad Formal</div>
+                    <div class="draggable" draggable="true" data-category="publicistico">Interés Social</div>
+                </div>
+
+                <div class="drop-zones">
+                    <div class="drop-zone" data-target="privatistico">
+                        <h3><i class="fas fa-user-tie"></i> Sistema Privatístico</h3>
+                    </div>
+                    <div class="drop-zone" data-target="publicistico">
+                        <h3><i class="fas fa-users"></i> Sistema Publicístico</h3>
+                    </div>
+                </div>
+            </div>
+            <div id="game-feedback" style="text-align: center; font-weight: bold; margin-top: 10px; min-height: 20px;"></div>
+        </div>
+
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div class="nav-buttons">
+        <button class="btn" id="prev-btn" disabled><i class="fas fa-chevron-left"></i> Anterior</button>
+        <button class="btn" id="next-btn">Siguiente <i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <script>
+        // --- Logic for Slides Navigation ---
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const progressBar = document.getElementById('progress-bar');
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+
+        function updateSlide() {
+            slides.forEach(slide => slide.classList.remove('active'));
+            slides[currentSlide].classList.add('active');
+            
+            prevBtn.disabled = currentSlide === 0;
+            if(currentSlide === totalSlides - 1) {
+                nextBtn.innerHTML = 'Finalizar <i class="fas fa-check"></i>';
+            } else {
+                nextBtn.innerHTML = 'Siguiente <i class="fas fa-chevron-right"></i>';
+            }
+
+            const progress = ((currentSlide + 1) / totalSlides) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        });
+
+        updateSlide();
+
+        // --- Logic for Drag & Drop Game ---
+        const draggables = document.querySelectorAll('.draggable');
+        const dropZones = document.querySelectorAll('.drop-zone');
+        const feedback = document.getElementById('game-feedback');
+
+        draggables.forEach(draggable => {
+            draggable.addEventListener('dragstart', () => {
+                draggable.classList.add('dragging');
+            });
+
+            draggable.addEventListener('dragend', () => {
+                draggable.classList.remove('dragging');
+            });
+        });
+
+        dropZones.forEach(zone => {
+            zone.addEventListener('dragover', e => {
+                e.preventDefault();
+                zone.classList.add('drag-over');
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('drag-over');
+            });
+
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('drag-over');
+                const draggable = document.querySelector('.dragging');
+                if(!draggable) return;
+                
+                const category = draggable.getAttribute('data-category');
+                const target = zone.getAttribute('data-target');
+
+                if (category === target) {
+                    zone.appendChild(draggable);
+                    draggable.style.background = '#d4edda';
+                    draggable.style.border = '1px solid #28a745';
+                    draggable.setAttribute('draggable', 'false');
+                    zone.classList.add('correct');
+                    setTimeout(() => zone.classList.remove('correct'), 500);
+                    checkWin();
+                } else {
+                    zone.classList.add('wrong');
+                    feedback.textContent = "¡Incorrecto! Revisa los conceptos.";
+                    feedback.style.color = "var(--error)";
+                    setTimeout(() => {
+                        zone.classList.remove('wrong');
+                        feedback.textContent = "";
+                    }, 1000);
+                }
+            });
+        });
+
+        function checkWin() {
+            const initialContainer = document.getElementById('draggables');
+            if (initialContainer.children.length === 0) {
+                feedback.textContent = "¡Excelente! Has dominado los sistemas procesales.";
+                feedback.style.color = "var(--success)";
+            }
+        }
+    </script>
+</body>
+</html>
